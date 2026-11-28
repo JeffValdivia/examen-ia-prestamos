@@ -30,3 +30,22 @@ def test_devolver_lista_vacia_da_error():
 def test_devolver_ya_devuelto_da_error():
     with pytest.raises(ValueError, match="^El préstamo 7 ya fue devuelto$"):
         devolver([prestamo(7, devuelto=date(2026, 11, 1))], 7, date(2026, 11, 5))
+
+
+@pytest.mark.parametrize("devuelto, multa", [
+    (date(2026, 11, 9), 0),     # un día antes
+    (date(2026, 11, 10), 0),    # justo en la fecha límite
+    (date(2026, 11, 11), 50),   # un día tarde
+    (date(2026, 11, 29), 950),  # 19 días
+    (date(2026, 11, 30), 1000), # 20 días = tope exacto
+    (date(2026, 12, 1), 1000),  # 21 días, no pasa del tope
+    (date(2027, 3, 1), 1000),   # muchísimos días
+])
+def test_calcular_multa(devuelto, multa):
+    resultado = calcular_multa(prestamo(1, devuelto=devuelto))
+    assert resultado == multa and isinstance(resultado, int)
+
+
+def test_calcular_multa_no_devuelto_da_error():
+    with pytest.raises(ValueError, match="^El préstamo 7 no ha sido devuelto$"):
+        calcular_multa(prestamo(7))
